@@ -9,7 +9,7 @@
   const FILE_SIZE_LIMIT_MB = 2;
   const IMGBB_MAX_SIZE_MB = 32;
 
-  const defImage = "https://nyxtails.com/bg.mp4";
+  const defImage = "https://i.ibb.co/s980p87J/Main.webp";
   let startImage = localStorage.getItem("nyxtails:startupBg") || defImage;
 
   let ZOOM_BASE = 1.01;
@@ -48,7 +48,8 @@
   }
 
   const toggleInfo = [
-    { id: "HideNowPlayingSidebar", name: "Hide Right Sidebar", defVal: false }
+    { id: "HideNowPlayingSidebar", name: "Hide Right Sidebar", defVal: false },
+    { id: "BgBounce", name: "Background Bounce", defVal: true }
   ];
 
   const sliders = [
@@ -186,6 +187,32 @@
     document.documentElement.style.setProperty("--nyxtails-bg-zoom", "1");
   }
 
+  function getToggleState(id, defVal) {
+    try {
+      const raw = localStorage.getItem(id);
+      if (raw === null) return defVal;
+      return JSON.parse(raw);
+    } catch (_) {
+      return defVal;
+    }
+  }
+
+  function applyBounceEffect(videoEl = document.getElementById("nyxtails-bg-video")) {
+    const bounceOn = getToggleState("BgBounce", true);
+    const el = videoEl && videoEl.isConnected ? videoEl : document.getElementById("nyxtails-bg-video");
+
+    if (bounceOn) {
+      startBpmReactiveBgZoom(el && el.isConnected ? el : null);
+      return;
+    }
+
+    stopBpmReactiveBgZoom();
+    if (el) {
+      try { el.playbackRate = 1; } catch (_) { }
+      el.style.transform = "scale(1)";
+    }
+  }
+
   function watchPlayerForAudioAnalysis() {
     if (!Spicetify?.Player?.addEventListener) {
       setTimeout(watchPlayerForAudioAnalysis, 300);
@@ -243,10 +270,10 @@
       }
 
       videoEl.play().catch(e => console.warn("Nyxtails: Video failed to autoplay", e));
-      startBpmReactiveBgZoom(videoEl);
+      applyBounceEffect(videoEl);
     } else {
       document.documentElement.style.setProperty("--image_url", `url("${startImage}")`);
-      startBpmReactiveBgZoom(null);
+      applyBounceEffect(null);
     }
 
     setAccentColor(localStorage.getItem("CustomColor") || "#ffc0ea");
